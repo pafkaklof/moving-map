@@ -91,7 +91,7 @@ window.__mmErr=e=>{console.error(e);$('#msg').textContent='Chyba moving map: '+(
 window.__mmHome=()=>{$('#frame').style.display='none';$('#frame').srcdoc='';$('#home').style.display='';history.replaceState(null,'','./');showList()};
 async function openB(id){const B=await getB(id);if(!B){$('#msg').textContent='Let nenalezen.';return}
   window.__MMB=B;localStorage.setItem('mm.last',id);$('#home').style.display='none';const fr=$('#frame');fr.style.display='block';fr.srcdoc=build(B.html)}
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('#sw').textContent='✓ Připraveno pro offline'}).catch(e=>{$('#sw').textContent='Offline režim se nepodařilo zapnout: '+e.message})}
+if('serviceWorker' in navigator){{let had=!!navigator.serviceWorker.controller,rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl&&$('#frame').style.display!='block'){rl=true;location.reload()}})}navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}return r}).then(()=>navigator.serviceWorker.ready).then(()=>{$('#sw').textContent='✓ Připraveno pro offline'}).catch(e=>{$('#sw').textContent='Offline režim se nepodařilo zapnout: '+e.message})}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 showList();const last=localStorage.getItem('mm.last');if(last&&meta().some(x=>x.id==last))openB(last);
 </script>
