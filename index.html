@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Moving map">
+<meta name="theme-color" content="#14213d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Moving map</title>
+<style>
+:root{color-scheme:light dark}
+html,body{margin:0;height:100%;font:16px -apple-system,BlinkMacSystemFont,sans-serif;background:#14213d;color:#fff}
+#home{min-height:100%;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + 20px) 20px 30px;max-width:560px;margin:0 auto}
+h1{font-size:26px;margin:0 0 4px}.sub{opacity:.7;margin:0 0 20px;font-size:14px}
+.btn{display:block;width:100%;box-sizing:border-box;padding:15px;border-radius:12px;border:0;font:600 17px inherit;font-family:inherit;background:#c8102e;color:#fff;text-align:center;margin:10px 0}
+.btn.sec{background:#2b3a5e}
+.fl{background:#1e2d52;border-radius:12px;padding:14px;margin:10px 0;display:flex;gap:10px;align-items:center}
+.fl .n{flex:1}.fl .n b{display:block;font-size:17px}.fl .n small{opacity:.7}
+.fl button{border:0;border-radius:10px;padding:10px 14px;font:600 15px inherit;font-family:inherit}
+.go{background:#c8102e;color:#fff}.del{background:#2b3a5e;color:#fff}
+.note{font-size:13px;opacity:.75;line-height:1.45}.st{font-size:13px;margin-top:6px}
+ol{padding-left:20px;line-height:1.5;font-size:14px;opacity:.9}
+#frame{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;display:none}
+#msg{min-height:20px;font-size:14px;color:#ffd166}
+</style>
+</head>
+<body>
+<div id="home">
+  <h1>✈ Moving map</h1>
+  <p class="sub">Offline moving map z aplikace FLIGHT. Funguje bez internetu.</p>
+  <div id="msg"></div>
+  <div id="list"></div>
+  <label class="btn" for="file">Načíst let (soubor z FLIGHT)</label>
+  <input type="file" id="file" hidden>
+  <p class="st" id="sw"></p>
+  <h3 style="margin-top:26px">Jak na to</h3>
+  <ol>
+    <li>Na zemi s internetem otevři plán ve FLIGHT a klepni na <b>Offline moving map</b>. Uloží se soubor <i>MovingMap_….json</i>.</li>
+    <li>Tady klepni na <b>Načíst let</b> a vyber ten soubor (Soubory → Stažené).</li>
+    <li>V letadle otevři Moving map z plochy. Data letu zůstávají jen v tomto zařízení (iPhone i iPad mají každý své).</li>
+  </ol>
+  <p class="note">Poloha je odhad podle časů OFP (ATD + hodiny telefonu), ne GPS. Upřesníš ji volbou „Nad bodem“. Oficiální podklady (OFP, Jeppesen, OM) mají vždy přednost.</p>
+</div>
+<iframe id="frame" title="Moving map"></iframe>
+<script>
+const $=s=>document.querySelector(s);
+const DB=()=>new Promise((res,rej)=>{const r=indexedDB.open('mmpwa',1);r.onupgradeneeded=()=>r.result.createObjectStore('b',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const tx=async(mode,fn)=>{const d=await DB();return new Promise((res,rej)=>{const t=d.transaction('b',mode);const s=t.objectStore('b');let out;const q=fn(s);if(q)q.onsuccess=()=>out=q.result;t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error)})};
+const put=b=>tx('readwrite',s=>s.put(b)),getB=id=>tx('readonly',s=>s.get(id)),del=id=>tx('readwrite',s=>s.delete(id));
+const meta=()=>{try{return JSON.parse(localStorage.getItem('mm.list')||'[]')}catch(e){return[]}};
+const setMeta=m=>localStorage.setItem('mm.list',JSON.stringify(m));
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function showList(){const m=meta().sort((a,b)=>b.created-a.created);
+  $('#list').innerHTML=m.length?m.map(x=>`<div class="fl"><div class="n"><b>${esc(x.name)}</b><small>plan ${esc(x.plan||'')} · načteno ${new Date(x.loaded).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}</small></div><button class="go" data-go="${esc(x.id)}">Otevřít</button><button class="del" data-del="${esc(x.id)}" aria-label="Smazat">✕</button></div>`).join(''):'<p class="note">Zatím žádný let. Načti soubor z FLIGHT.</p>';
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>openB(b.dataset.go));
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{await del(b.dataset.del);setMeta(meta().filter(x=>x.id!=b.dataset.del));if(localStorage.getItem('mm.last')==b.dataset.del)localStorage.removeItem('mm.last');showList()})}
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#msg').textContent='Načítám…';
+  try{const B=JSON.parse(await f.text());if(!B||!B.html||!B.pkg)throw new Error('Tohle není soubor z FLIGHT (Offline moving map).');
+    B.id=B.id||('let'+Date.now());await put(B);
+    const all=meta().filter(x=>x.id!=B.id).concat([{id:B.id,name:B.name,plan:B.plan,created:B.created||Date.now(),loaded:Date.now()}]).sort((a,b)=>b.loaded-a.loaded);
+    for(const x of all.slice(8))await del(x.id);setMeta(all.slice(0,8));
+    $('#msg').textContent='';openB(B.id)}catch(err){$('#msg').textContent='Chyba: '+(err.message||err)}};
+const SHIM=`<script>(function(){var B=parent.__MMB,F=B.files||{};var base=parent.location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'');
+function k(u){var s=String(u&&u.url||u);if(s.indexOf(base)==0)s=s.slice(base.length);return s.replace(/^\\.\\//,'').replace(/[?#].*$/,'')}
+var DEF={'mel.json':'{"MI":[],"MO":[]}','ab/list.json':'[]','tw/list.json':'[]','fleet.json':'{"h":[],"rows":[],"notes":[]}'};
+var of=window.fetch.bind(window);
+window.fetch=function(u,o){var s=k(u);var v=F[s];if(v==null)v=DEF[s];
+ if(v!=null){if(v.indexOf('data:')==0)return of(v);return Promise.resolve(new Response(v,{status:200,headers:{'content-type':'application/json'}}))}
+ if(/^(https?:)?\\/\\//.test(String(u&&u.url||u))&&String(u).indexOf(base)!=0)return of(u,o);
+ return Promise.resolve(new Response('',{status:404}))};
+var d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
+Object.defineProperty(HTMLImageElement.prototype,'src',{configurable:true,enumerable:true,get:function(){return d.get.call(this)},set:function(v){var s=k(v);d.set.call(this,F[s]&&F[s].indexOf('data:')==0?F[s]:v)}});
+try{delete window.claude}catch(e){}
+})()<\/script>`;
+const BOOT=`<script>(function(){function go(){try{var P=parent.__MMB.pkg;if(window.__mmSet)__mmSet(P);else if(window.__tw&&__tw.set)__tw.set(P);else PKG=P;refresh();var n=0,t=setInterval(function(){var m=document.getElementById('mmBtn');if(m){clearInterval(t);m.click()}else if(++n>40){clearInterval(t);parent.__mmErr('Tlačítko Moving map nenalezeno')}},150)}catch(e){parent.__mmErr(e)}
+var h=document.createElement('button');h.textContent='✈ Lety';h.setAttribute('aria-label','Zpět na seznam letů');h.style.cssText='position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;padding:12px 16px;border-radius:12px;border:0;background:#14213d;color:#fff;font:600 15px -apple-system,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)';h.onclick=function(){parent.__mmHome()};document.body.appendChild(h)}
+if(document.readyState=='complete')setTimeout(go,300);else addEventListener('load',function(){setTimeout(go,300)})})()<\/script>`;
+function build(html){html=html.replace(/<script[^>]*src=["']?https?:\/\/[^>]*>\s*<\/script>/gi,'');
+  const i=html.search(/<head[^>]*>/i);html=i>=0?html.replace(/<head[^>]*>/i,m=>m+SHIM):SHIM+html;
+  const j=html.lastIndexOf('</body>');return j>=0?html.slice(0,j)+BOOT+html.slice(j):html+BOOT}
+window.__mmErr=e=>{console.error(e);$('#msg').textContent='Chyba moving map: '+(e&&e.message||e)};
+window.__mmHome=()=>{$('#frame').style.display='none';$('#frame').srcdoc='';$('#home').style.display='';history.replaceState(null,'','./');showList()};
+async function openB(id){const B=await getB(id);if(!B){$('#msg').textContent='Let nenalezen.';return}
+  window.__MMB=B;localStorage.setItem('mm.last',id);$('#home').style.display='none';const fr=$('#frame');fr.style.display='block';fr.srcdoc=build(B.html)}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('#sw').textContent='✓ Připraveno pro offline'}).catch(e=>{$('#sw').textContent='Offline režim se nepodařilo zapnout: '+e.message})}
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+showList();const last=localStorage.getItem('mm.last');if(last&&meta().some(x=>x.id==last))openB(last);
+</script>
+</body>
+</html>
