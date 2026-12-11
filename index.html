@@ -64,7 +64,7 @@ $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
     const all=meta().filter(x=>x.id!=B.id).concat([{id:B.id,name:B.name,plan:B.plan,created:B.created||Date.now(),loaded:Date.now()}]).sort((a,b)=>b.loaded-a.loaded);
     for(const x of all.slice(8))await del(x.id);setMeta(all.slice(0,8));
     $('#msg').textContent='';openB(B.id)}catch(err){$('#msg').textContent='Chyba: '+(err.message||err)}};
-const SHIM=`<style>#mmOff{display:none!important}</style><script>(function(){var B=parent.__MMB,F=B.files||{};var base=parent.location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'');
+const SHIM=`<style>#mmOff{display:none!important}header.top #bPk,header.top #bDrv,header.top label[for=file]{display:none!important}header.top .mmLety{margin-left:auto}</style><script>(function(){var B=parent.__MMB,F=B.files||{};var base=parent.location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'');
 function k(u){var s=String(u&&u.url||u);if(s.indexOf(base)==0)s=s.slice(base.length);return s.replace(/^\\.\\//,'').replace(/[?#].*$/,'')}
 var DEF={'mel.json':'{"MI":[],"MO":[]}','ab/list.json':'[]','tw/list.json':'[]','fleet.json':'{"h":[],"rows":[],"notes":[]}'};
 var of=window.fetch.bind(window);
@@ -78,7 +78,9 @@ window.__mmBytes=function(u){var v=typeof u=='string'?F[k(u)]:null;if(!v||v.inde
 try{delete window.claude}catch(e){}
 })()<\/script>`;
 const BOOT=`<script>(function(){function go(){try{var P=parent.__MMB.pkg,pd=null,u=(parent.__MMB.files||{})['__pkg.pdf'];if(u&&u.indexOf('base64,')>0){var bs=atob(u.slice(u.indexOf('base64,')+7));pd=new Uint8Array(bs.length);for(var i=0;i<bs.length;i++)pd[i]=bs.charCodeAt(i)}if(window.__mmSet)__mmSet(P,pd);else if(window.__tw&&__tw.set)__tw.set(P);else PKG=P;refresh();var n=0,t=setInterval(function(){var m=document.getElementById('mmBtn');if(m){clearInterval(t);m.click()}else if(++n>40){clearInterval(t);parent.__mmErr('Tlačítko Moving map nenalezeno')}},150)}catch(e){parent.__mmErr(e)}
-var h=document.createElement('button');h.textContent='✈ Lety';h.setAttribute('aria-label','Zpět na seznam letů');h.style.cssText='position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;padding:12px 16px;border-radius:12px;border:0;background:#14213d;color:#fff;font:600 15px -apple-system,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)';h.onclick=function(){parent.__mmHome()};document.body.appendChild(h)}
+var h=document.createElement('button');h.textContent='✈ Lety';h.className='btn pri mmLety';h.type='button';h.setAttribute('aria-label','Zpět na seznam letů');h.onclick=function(){parent.__mmHome()};
+/* 11. 12. 2026: v offline verzi jen „Lety“ nahoře v hlavičce místo Uložené plány / Nahrát PDF / Poslední z Disku */
+var hd=document.querySelector('header.top');if(hd)hd.appendChild(h);else{h.style.cssText='position:fixed;right:12px;top:calc(8px + env(safe-area-inset-top));z-index:5';document.body.appendChild(h)}}
 if(document.readyState=='complete')setTimeout(go,300);else addEventListener('load',function(){setTimeout(go,300)})})()<\/script>`;
 const LIB=location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'')+'lib/';
 function build(html){html=html.replace(/<script[^>]*src=["']?https?:\/\/[^>]*?(pdf(\.worker)?\.min\.js)[^>]*>\s*<\/script>/gi,(m,f)=>'<script src="'+LIB+f+'"><\/script>'+(f=='pdf.min.js'?'<script>try{Object.defineProperty(pdfjsLib.GlobalWorkerOptions,"workerSrc",{get:function(){return "'+LIB+'pdf.worker.min.js"},set:function(){},configurable:true});var L0=window.pdfjsLib,g=function(x){var d=window.__mmBytes&&__mmBytes(x);return L0.getDocument(d?{data:d}:x)};window.pdfjsLib=new Proxy(L0,{get:function(t,p){return p=="getDocument"?g:t[p]}})}catch(e){}<\/script>':''));
