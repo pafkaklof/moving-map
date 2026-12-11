@@ -31,7 +31,7 @@ ol{padding-left:20px;line-height:1.5;font-size:14px;opacity:.9}
 <body>
 <div id="home">
   <h1>✈ Moving map</h1>
-  <p class="sub">Offline moving map z aplikace FLIGHT. Funguje bez internetu.</p>
+  <p class="sub">Offline FLIGHT s moving map. Funguje bez internetu.</p>
   <div id="msg"></div>
   <div id="list"></div>
   <label class="btn" for="file">Načíst let (soubor z FLIGHT)</label>
@@ -39,7 +39,7 @@ ol{padding-left:20px;line-height:1.5;font-size:14px;opacity:.9}
   <p class="st" id="sw"></p>
   <h3 style="margin-top:26px">Jak na to</h3>
   <ol>
-    <li>Na zemi s internetem otevři plán ve FLIGHT a klepni na <b>Offline moving map</b>. Uloží se soubor <i>MovingMap_….json</i>.</li>
+    <li>Na zemi s internetem otevři plán ve FLIGHT a klepni na <b>Offline FLIGHT</b>. Uloží se soubor <i>MovingMap_….json</i>.</li>
     <li>Tady klepni na <b>Načíst let</b> a vyber ten soubor (Soubory → Stažené).</li>
     <li>V letadle otevři Moving map z plochy. Data letu zůstávají jen v tomto zařízení (iPhone i iPad mají každý své).</li>
   </ol>
@@ -64,7 +64,7 @@ $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
     const all=meta().filter(x=>x.id!=B.id).concat([{id:B.id,name:B.name,plan:B.plan,created:B.created||Date.now(),loaded:Date.now()}]).sort((a,b)=>b.loaded-a.loaded);
     for(const x of all.slice(8))await del(x.id);setMeta(all.slice(0,8));
     $('#msg').textContent='';openB(B.id)}catch(err){$('#msg').textContent='Chyba: '+(err.message||err)}};
-const SHIM=`<script>(function(){var B=parent.__MMB,F=B.files||{};var base=parent.location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'');
+const SHIM=`<style>#mmOff{display:none!important}</style><script>(function(){var B=parent.__MMB,F=B.files||{};var base=parent.location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'');
 function k(u){var s=String(u&&u.url||u);if(s.indexOf(base)==0)s=s.slice(base.length);return s.replace(/^\\.\\//,'').replace(/[?#].*$/,'')}
 var DEF={'mel.json':'{"MI":[],"MO":[]}','ab/list.json':'[]','tw/list.json':'[]','fleet.json':'{"h":[],"rows":[],"notes":[]}'};
 var of=window.fetch.bind(window);
@@ -74,12 +74,15 @@ window.fetch=function(u,o){var s=k(u);var v=F[s];if(v==null)v=DEF[s];
  return Promise.resolve(new Response('',{status:404}))};
 var d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
 Object.defineProperty(HTMLImageElement.prototype,'src',{configurable:true,enumerable:true,get:function(){return d.get.call(this)},set:function(v){var s=k(v);d.set.call(this,F[s]&&F[s].indexOf('data:')==0?F[s]:v)}});
+window.__mmBytes=function(u){var v=typeof u=='string'?F[k(u)]:null;if(!v||v.indexOf('base64,')<0)return null;var bs=atob(v.slice(v.indexOf('base64,')+7)),a=new Uint8Array(bs.length);for(var i=0;i<bs.length;i++)a[i]=bs.charCodeAt(i);return a};
 try{delete window.claude}catch(e){}
 })()<\/script>`;
-const BOOT=`<script>(function(){function go(){try{var P=parent.__MMB.pkg;if(window.__mmSet)__mmSet(P);else if(window.__tw&&__tw.set)__tw.set(P);else PKG=P;refresh();var n=0,t=setInterval(function(){var m=document.getElementById('mmBtn');if(m){clearInterval(t);m.click()}else if(++n>40){clearInterval(t);parent.__mmErr('Tlačítko Moving map nenalezeno')}},150)}catch(e){parent.__mmErr(e)}
+const BOOT=`<script>(function(){function go(){try{var P=parent.__MMB.pkg,pd=null,u=(parent.__MMB.files||{})['__pkg.pdf'];if(u&&u.indexOf('base64,')>0){var bs=atob(u.slice(u.indexOf('base64,')+7));pd=new Uint8Array(bs.length);for(var i=0;i<bs.length;i++)pd[i]=bs.charCodeAt(i)}if(window.__mmSet)__mmSet(P,pd);else if(window.__tw&&__tw.set)__tw.set(P);else PKG=P;refresh();var n=0,t=setInterval(function(){var m=document.getElementById('mmBtn');if(m){clearInterval(t);m.click()}else if(++n>40){clearInterval(t);parent.__mmErr('Tlačítko Moving map nenalezeno')}},150)}catch(e){parent.__mmErr(e)}
 var h=document.createElement('button');h.textContent='✈ Lety';h.setAttribute('aria-label','Zpět na seznam letů');h.style.cssText='position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;padding:12px 16px;border-radius:12px;border:0;background:#14213d;color:#fff;font:600 15px -apple-system,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)';h.onclick=function(){parent.__mmHome()};document.body.appendChild(h)}
 if(document.readyState=='complete')setTimeout(go,300);else addEventListener('load',function(){setTimeout(go,300)})})()<\/script>`;
-function build(html){html=html.replace(/<script[^>]*src=["']?https?:\/\/[^>]*>\s*<\/script>/gi,'');
+const LIB=location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'')+'lib/';
+function build(html){html=html.replace(/<script[^>]*src=["']?https?:\/\/[^>]*?(pdf(\.worker)?\.min\.js)[^>]*>\s*<\/script>/gi,(m,f)=>'<script src="'+LIB+f+'"><\/script>'+(f=='pdf.min.js'?'<script>try{Object.defineProperty(pdfjsLib.GlobalWorkerOptions,"workerSrc",{get:function(){return "'+LIB+'pdf.worker.min.js"},set:function(){},configurable:true});var L0=window.pdfjsLib,g=function(x){var d=window.__mmBytes&&__mmBytes(x);return L0.getDocument(d?{data:d}:x)};window.pdfjsLib=new Proxy(L0,{get:function(t,p){return p=="getDocument"?g:t[p]}})}catch(e){}<\/script>':''));
+  html=html.replace(/<script[^>]*src=["']?(https?:\/\/[^"'\s>]*)[^>]*>\s*<\/script>/gi,(m,u)=>u.indexOf(LIB)===0?m:'');
   const i=html.search(/<head[^>]*>/i);html=i>=0?html.replace(/<head[^>]*>/i,m=>m+SHIM):SHIM+html;
   const j=html.lastIndexOf('</body>');return j>=0?html.slice(0,j)+BOOT+html.slice(j):html+BOOT}
 window.__mmErr=e=>{console.error(e);$('#msg').textContent='Chyba moving map: '+(e&&e.message||e)};
